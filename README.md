@@ -2,7 +2,7 @@
 
 SPA en React para planificar un viaje: explorar destinos, comparar vuelos y hoteles, y armar un resumen en **Mi viaje** con costo estimado.
 
-Proyecto académico · Desarrollo Frontend II · Duoc UC · Semana 5
+Proyecto académico · Desarrollo Frontend II · Duoc UC · Semanas 5 y 6
 
 🔗 **Sitio publicado:** https://ambaraguilar93.github.io/sky-walker/
 
@@ -14,6 +14,7 @@ Proyecto académico · Desarrollo Frontend II · Duoc UC · Semana 5
 - Confirmación al cambiar de destino, estados de carga, vacío y error con opción de reintentar.
 - Panel de demostración para simular errores de las APIs.
 - Diseño responsive con menú móvil.
+- Pruebas automatizadas con Jest, React Testing Library y MSW (cobertura sobre 89 %).
 
 ## Tecnologías
 
@@ -26,11 +27,12 @@ Proyecto académico · Desarrollo Frontend II · Duoc UC · Semana 5
 | Estado global | Zustand + `persist` (localStorage) |
 | Estilos | Tailwind CSS |
 | APIs simuladas | MSW (Mock Service Worker) |
+| Pruebas | Jest + React Testing Library + MSW |
 | Publicación | gh-pages |
 
 ## Cómo ejecutarlo
 
-Requisitos: Node.js 20.19+ o 22.12+.
+Requisitos: Node.js 22.12+ (lo exige MSW 3).
 
 ```bash
 npm install
@@ -45,6 +47,8 @@ El mock se activa con la variable `VITE_USAR_MOCK=true` del archivo `.env`.
 | `npm run build` | Build de producción en `dist/` |
 | `npm run preview` | Previsualiza el build |
 | `npm run lint` | Revisión de código con Oxlint |
+| `npm test` | Ejecuta las pruebas automatizadas |
+| `npm run test:coverage` | Ejecuta las pruebas y genera el informe de cobertura |
 | `npm run deploy` | Genera el build y lo publica en GitHub Pages |
 
 ## Flujo entre REST y GraphQL
@@ -108,8 +112,11 @@ src/
 ├── router/       # Definición de rutas
 ├── services/     # REST, GraphQL, caché y manejo de errores
 ├── store/        # Estado global "Mi viaje" (Zustand)
+├── test/         # Configuración compartida de las pruebas
 └── utils/        # Formato de precios y fechas
 ```
+
+Cada archivo de prueba (`*.test.js` / `*.test.jsx`) está junto al componente, página o módulo que prueba.
 
 ## Publicación en GitHub Pages
 
@@ -118,6 +125,70 @@ npm run deploy
 ```
 
 El script genera el build y lo sube a la rama `gh-pages`. En GitHub, en **Settings → Pages**, se selecciona esa rama como origen. Se usa `HashRouter` para que las rutas internas funcionen al recargar en GitHub Pages.
+
+## Pruebas automatizadas (Semana 6)
+
+El proyecto incluye **57 pruebas** en 9 archivos: pruebas unitarias (store, componentes) y pruebas de integración que renderizan la aplicación completa y recorren los flujos como lo haría un usuario.
+
+| Herramienta | Rol |
+|---|---|
+| **Jest** | Ejecuta las pruebas, aserciones (`expect`), funciones simuladas (`jest.fn`) y cobertura |
+| **React Testing Library** | Renderiza los componentes y busca elementos como los ve el usuario (rol, texto, etiqueta) |
+| **@testing-library/user-event** | Simula interacciones reales: clics, escritura y selección |
+| **MSW** (`setupServer`) | Intercepta las peticiones REST y GraphQL usando los **mismos handlers** de `src/mocks/handlers.js` |
+
+### Ejecutar las pruebas
+
+```bash
+npm install
+npm test               # ejecuta todas las pruebas
+npm run test:coverage  # pruebas + informe de cobertura (terminal y coverage/lcov-report/index.html)
+```
+
+### Configuración
+
+| Archivo | Qué hace |
+|---|---|
+| `jest.config.cjs` | Entorno `jest-fixed-jsdom` (navegador simulado con `fetch`), setup, mocks de CSS y archivos que cuentan para la cobertura |
+| `babel.config.cjs` | Solo para Jest: traduce JSX y ESM a CommonJS, incluidas las librerías que vienen solo en ESM (MSW, React Router, Apollo) |
+| `src/mocks/server.js` | Servidor de MSW para Node con los mismos handlers del navegador |
+| `src/test/setupTests.js` | Matchers de `jest-dom`, inicio/cierre de MSW y limpieza entre pruebas (handlers, Mi viaje, `localStorage`, caché de Apollo) |
+| `src/test/renderApp.jsx` | Renderiza la app completa (`ApolloProvider` + router) en una ruta y con parámetros de simulación opcionales |
+
+La opción `onUnhandledRequest: 'error'` hace fallar cualquier petición sin mock, lo que asegura que **todas** las integraciones con el backend estén simuladas con MSW. Se excluyen de la cobertura `src/main.jsx` (arranque con el Service Worker real) y `src/mocks/browser.js` (MSW del navegador).
+
+### Qué comprueban las pruebas
+
+| Archivo | Pruebas | Comportamiento verificado |
+|---|:---:|---|
+| `src/store/useViajeStore.test.js` | 20 | Acciones de Mi viaje, reinicio al elegir una opción de otro destino, quitar opciones, pasajeros y noches, persistencia en `localStorage` y cálculo de totales |
+| `src/pages/Destinos.test.jsx` | 7 | Carga del catálogo REST, búsqueda sin tildes, búsqueda por actividad, filtro por país, estado vacío y "Limpiar filtros", error 500 con "Reintentar" y simulación sin conexión |
+| `src/pages/DetalleDestino.test.jsx` | 9 | Navegación al detalle, vuelos y hoteles por GraphQL según el destino, disponibilidad y opciones agotadas, destino inexistente, errores REST y GraphQL con reintento, agregar/quitar y modal de cambio de destino (cancelar y confirmar) |
+| `src/pages/MiViaje.test.jsx` | 7 | Estado vacío, resumen y costo estimado, cambio de pasajeros y noches, quitar vuelo u hotel, vaciar el viaje y flujo completo desde el detalle |
+| `src/pages/Inicio.test.jsx` | 3 | Destinos destacados, navegación al catálogo y error de la API |
+| `src/pages/NoEncontrada.test.jsx` | 2 | Página 404 con la ruta pedida y enlace al catálogo |
+| `src/layouts/Header.test.jsx` | 2 | Página activa en el menú y menú móvil (abrir, navegar y cerrar) |
+| `src/components/viaje/CampoCantidad.test.jsx` | 4 | Prueba unitaria con `jest.fn()`: botones + y −, límites mínimo y máximo y ajuste del valor escrito |
+| `src/test/configuracion.test.jsx` | 3 | Comprueba que Jest, RTL y MSW (REST y GraphQL) estén bien configurados |
+
+Para los errores se usan dos técnicas: `server.use(...)` reemplaza un handler solo en una prueba (por ejemplo, un 500 con `{ once: true }` para luego probar "Reintentar"), y los parámetros `?simular=` reutilizan el módulo de simulación de errores de la app.
+
+### Cobertura
+
+Resultado de `npm run test:coverage` (fila **All files**):
+
+| Métrica | Cobertura |
+|---|---:|
+| Sentencias (`Stmts`) | 89,18 % |
+| Funciones (`Funcs`) | 93,22 % |
+| Líneas (`Lines`) | 92,03 % |
+| Ramas (`Branch`) | 82,05 % |
+
+Las tres métricas solicitadas (sentencias, funciones y líneas) superan el 50 %. Las vistas, el store, los componentes de destinos y de Mi viaje y el menú quedan con 100 % de líneas.
+
+![Informe de cobertura – parte 1: resumen y componentes](evidencias/10.%20Pruebas%20unitarias/cobertura.png)
+
+![Informe de cobertura – parte 2: hooks, páginas, servicios y store](evidencias/10.%20Pruebas%20unitarias/cobertura2.png)
 
 ## Pruebas en navegadores
 
@@ -136,8 +207,9 @@ Pruebas realizadas sobre el build de producción (`npm run build` + `npm run pre
 | Persistencia al recargar | [✅](evidencias/08.%20Persistencia/prueba_Chrome.png) | [✅](evidencias/08.%20Persistencia/prueba_Edge.png) | [✅](evidencias/08.%20Persistencia/prueba_Firefox.png) |
 | Panel de errores simulados | [✅](evidencias/09.%20Errores%20simulados/prueba_panelsimulacion_Chrome.png) | [✅](evidencias/09.%20Errores%20simulados/prueba_panelsimulacion_Edge.png) | [✅](evidencias/09.%20Errores%20simulados/prueba_panelsimulacion_Firefox.png) |
 | Vista móvil (modo responsive de DevTools) | [✅](evidencias/01.%20Carga%20Inicial/prueba_vistamovil.png) | — | — |
+| Vista móvil: detalle del destino | [✅](evidencias/03.%20GraphQL%20-%20Detalle/prueba_vistamovil.png) | — | — |
+| Vista móvil: Mi viaje | [✅](evidencias/06.%20Mi%20viaje/prueba_vistamovil.png) | — | — |
 
 Navegadores probados: Chrome · Edge · Firefox
 
 Todas las capturas están en la carpeta [evidencias](evidencias/), organizadas por número de prueba y navegador.
-

@@ -1,4 +1,5 @@
 import { OPCIONES_SIMULACION, OPCIONES_API } from '../constants/simulacion'
+import { navegarA } from '../utils/navegacion'
 
 // Lee la simulación activa desde la URL y permite cambiarla.
 export function useSimulacion() {
@@ -12,7 +13,7 @@ export function useSimulacion() {
         url.searchParams.delete('api')
         if (nuevoSimular) url.searchParams.set('simular', nuevoSimular)
         if (nuevoSimular && nuevaApi) url.searchParams.set('api', nuevaApi)
-        window.location.assign(url.toString())
+        navegarA(url.toString())
     }
 
     const textoSimulacion = OPCIONES_SIMULACION.find((o) => o.valor === simular)?.texto ?? simular

@@ -2,7 +2,7 @@
 
 SPA en React para planificar un viaje: explorar destinos, comparar vuelos y hoteles, y armar un resumen en **Mi viaje** con costo estimado.
 
-Proyecto académico · Desarrollo Frontend II · Duoc UC · Semanas 5 y 6
+Proyecto académico · Desarrollo Frontend II · Duoc UC · Semanas 5, 6 y 7
 
 🔗 **Sitio publicado:** https://ambaraguilar93.github.io/sky-walker/
 
@@ -14,7 +14,8 @@ Proyecto académico · Desarrollo Frontend II · Duoc UC · Semanas 5 y 6
 - Confirmación al cambiar de destino, estados de carga, vacío y error con opción de reintentar.
 - Panel de demostración para simular errores de las APIs.
 - Diseño responsive con menú móvil.
-- Pruebas automatizadas con Jest, React Testing Library y MSW (cobertura sobre 89 %).
+- Pruebas unitarias y de integración con Jest, React Testing Library y MSW (cobertura sobre 93 %).
+- Pruebas end-to-end (E2E) con Cypress sobre la aplicación real en el navegador.
 
 ## Tecnologías
 
@@ -27,7 +28,9 @@ Proyecto académico · Desarrollo Frontend II · Duoc UC · Semanas 5 y 6
 | Estado global | Zustand + `persist` (localStorage) |
 | Estilos | Tailwind CSS |
 | APIs simuladas | MSW (Mock Service Worker) |
-| Pruebas | Jest + React Testing Library + MSW |
+| Pruebas unitarias e integración | Jest + React Testing Library + MSW |
+| Pruebas E2E | Cypress |
+| Linting | Oxlint |
 | Publicación | gh-pages |
 
 ## Cómo ejecutarlo
@@ -49,6 +52,8 @@ El mock se activa con la variable `VITE_USAR_MOCK=true` del archivo `.env`.
 | `npm run lint` | Revisión de código con Oxlint |
 | `npm test` | Ejecuta las pruebas automatizadas |
 | `npm run test:coverage` | Ejecuta las pruebas y genera el informe de cobertura |
+| `npm run cy:open` | Abre Cypress para ejecutar las pruebas E2E (requiere `npm run dev` en otra terminal) |
+| `npm run cy:run` | Ejecuta las pruebas E2E en la terminal, sin interfaz (requiere `npm run dev`) |
 | `npm run deploy` | Genera el build y lo publica en GitHub Pages |
 
 ## Flujo entre REST y GraphQL
@@ -126,9 +131,9 @@ npm run deploy
 
 El script genera el build y lo sube a la rama `gh-pages`. En GitHub, en **Settings → Pages**, se selecciona esa rama como origen. Se usa `HashRouter` para que las rutas internas funcionen al recargar en GitHub Pages.
 
-## Pruebas automatizadas (Semana 6)
+## Pruebas automatizadas (Semanas 6 y 7)
 
-El proyecto incluye **57 pruebas** en 9 archivos: pruebas unitarias (store, componentes) y pruebas de integración que renderizan la aplicación completa y recorren los flujos como lo haría un usuario.
+El proyecto incluye **70 pruebas** en 11 archivos: pruebas unitarias (store, componentes) y pruebas de integración que renderizan la aplicación completa y recorren los flujos como lo haría un usuario.
 
 | Herramienta | Rol |
 |---|---|
@@ -170,6 +175,8 @@ La opción `onUnhandledRequest: 'error'` hace fallar cualquier petición sin moc
 | `src/layouts/Header.test.jsx` | 2 | Página activa en el menú y menú móvil (abrir, navegar y cerrar) |
 | `src/components/viaje/CampoCantidad.test.jsx` | 4 | Prueba unitaria con `jest.fn()`: botones + y −, límites mínimo y máximo y ajuste del valor escrito |
 | `src/test/configuracion.test.jsx` | 3 | Comprueba que Jest, RTL y MSW (REST y GraphQL) estén bien configurados |
+| `src/mocks/simulacionErrores.test.js` | 8 | Errores simulados de MSW: 404, 500, sin conexión, JSON inválido, error GraphQL y API no afectada |
+| `src/components/demo/PanelSimulacion.test.jsx` | 5 | Panel de simulación: abierto/cerrado según la URL, error elegido, API afectada y "Sin errores" (con `jest.mock` de `navegarA`) |
 
 Para los errores se usan dos técnicas: `server.use(...)` reemplaza un handler solo en una prueba (por ejemplo, un 500 con `{ once: true }` para luego probar "Reintentar"), y los parámetros `?simular=` reutilizan el módulo de simulación de errores de la app.
 
@@ -179,16 +186,60 @@ Resultado de `npm run test:coverage` (fila **All files**):
 
 | Métrica | Cobertura |
 |---|---:|
-| Sentencias (`Stmts`) | 89,18 % |
-| Funciones (`Funcs`) | 93,22 % |
-| Líneas (`Lines`) | 92,03 % |
-| Ramas (`Branch`) | 82,05 % |
+| Sentencias (`Stmts`) | 93,25 % |
+| Funciones (`Funcs`) | 95,5 % |
+| Líneas (`Lines`) | 95,61 % |
+| Ramas (`Branch`) | 87,91 % |
 
-Las tres métricas solicitadas (sentencias, funciones y líneas) superan el 50 %. Las vistas, el store, los componentes de destinos y de Mi viaje y el menú quedan con 100 % de líneas.
+Las tres métricas solicitadas (sentencias, funciones y líneas) superan el 90 % (en la Semana 6 eran 89,18 %, 93,22 % y 92,03 %). Las vistas, el store, los componentes de destinos y de Mi viaje y el menú quedan con 100 % de líneas.
 
-![Informe de cobertura – parte 1: resumen y componentes](evidencias/10.%20Pruebas%20unitarias/cobertura.png)
+![Informe de cobertura Semana 7 – parte 1](evidencias/Semana%207/Cobertura%20semana%207%20-%20P1.png)
 
-![Informe de cobertura – parte 2: hooks, páginas, servicios y store](evidencias/10.%20Pruebas%20unitarias/cobertura2.png)
+![Informe de cobertura Semana 7 – parte 2](evidencias/Semana%207/Cobertura%20semana%207%20-%20P2.png)
+
+Informe de la Semana 6: [parte 1](evidencias/Semana%206/10.%20Pruebas%20unitarias/cobertura.png) · [parte 2](evidencias/Semana%206/10.%20Pruebas%20unitarias/cobertura2.png)
+
+## Pruebas end-to-end con Cypress (Semana 7)
+
+Las pruebas E2E abren la aplicación real en Chrome y repiten lo que haría un usuario (navegar, escribir, elegir y hacer clic). Los datos los entrega MSW desde el Service Worker del navegador (`VITE_USAR_MOCK=true`), así que no se necesita un backend real.
+
+### Ejecutar las pruebas E2E
+
+Se necesitan dos terminales:
+
+```bash
+# Terminal 1: levanta la app en http://localhost:5173/sky-walker/
+npm run dev
+
+# Terminal 2: abre Cypress (E2E Testing → Chrome → sky-walker.cy.js)
+npm run cy:open
+# o sin interfaz:
+npm run cy:run
+```
+
+### Configuración
+
+| Archivo | Qué hace |
+|---|---|
+| `cypress.config.js` | `baseUrl` de la app (`/sky-walker/` por el `base` de Vite), ubicación de las pruebas y tamaño de pantalla de escritorio (1280 × 800) |
+| `cypress/e2e/sky-walker.cy.js` | Las 6 pruebas E2E |
+
+### Qué comprueban las pruebas E2E
+
+| # | Prueba | Flujo |
+|---|---|---|
+| 1 | Portada | Menú con "Inicio" activo, destinos destacados (REST) y botón "Explorar destinos" que lleva al catálogo |
+| 2 | Catálogo | 8 destinos, búsqueda sin mayúsculas ni tildes, filtro por país, aviso sin resultados y "Limpiar filtros" |
+| 3 | Detalle | Desde la tarjeta de París: vuelos y hoteles por GraphQL, vuelo agotado deshabilitado y solo opciones de ese destino |
+| 4 | Mi viaje | Agregar vuelo y hotel, contador del menú, revisar Mi viaje, aumentar pasajeros y vaciar el viaje (Zustand) |
+| 5 | Error de la API | Con `?simular=500&api=rest` se ve el aviso de simulación, el mensaje de error y "Reintentar" |
+| 6 | Ruta inexistente | Página "Página no encontrada" y regreso al catálogo |
+
+Resultado: **6 de 6 pruebas aprobadas**.
+
+![Pruebas E2E en Cypress](evidencias/Semana%207/Pruebas%20E2E.png)
+
+![Pruebas E2E en la terminal (cypress run)](evidencias/Semana%207/Pruebas_Cypress_Terminal.png)
 
 ## Pruebas en navegadores
 
@@ -196,20 +247,20 @@ Pruebas realizadas sobre el build de producción (`npm run build` + `npm run pre
 
 | Prueba | Chrome | Edge | Firefox |
 |---|---|---|---|
-| Carga inicial y destinos destacados | [✅](evidencias/01.%20Carga%20Inicial/prueba_vistaChrome.png) | [✅](evidencias/01.%20Carga%20Inicial/prueba_vistaEdge.png) | [✅](evidencias/01.%20Carga%20Inicial/prueba_vistaFirefox.png) |
-| Listado REST, búsqueda y filtro por país | [✅](evidencias/02.%20REST%20-%20Listado%20y%20filtros/prueba_Chrome.png) | [✅](evidencias/02.%20REST%20-%20Listado%20y%20filtros/prueba_Edge.png) | [✅](evidencias/02.%20REST%20-%20Listado%20y%20filtros/prueba_Firefox.png) |
-| Detalle GraphQL: vuelos y hoteles | [✅](evidencias/03.%20GraphQL%20-%20Detalle/prueba_Chrome.png) | [✅](evidencias/03.%20GraphQL%20-%20Detalle/prueba_Edge.png) | [✅](evidencias/03.%20GraphQL%20-%20Detalle/prueba_Firefox.png) |
-| Navegación entre destinos (parámetro `:id`) | [✅](evidencias/04.%20Rutas%20y%20parametros/prueba_Chrome.png) | [✅](evidencias/04.%20Rutas%20y%20parametros/prueba_Edge.png) | [✅](evidencias/04.%20Rutas%20y%20parametros/prueba_Firefox.png) |
-| Página 404 (ruta inexistente) | [✅](evidencias/05.%20Ruta%20inexistente/prueba_noencontrada_Chrome.png) | [✅](evidencias/05.%20Ruta%20inexistente/prueba_noencontrada_Edge.png) | [✅](evidencias/05.%20Ruta%20inexistente/prueba_noencontrada_Firefox.png) |
-| Destino inexistente | [✅](evidencias/05.%20Ruta%20inexistente/prueba_destino_Chrome.png) | [✅](evidencias/05.%20Ruta%20inexistente/prueba_destino_Edge.png) | [✅](evidencias/05.%20Ruta%20inexistente/prueba_destino_Firefox.png) |
-| Mi viaje: agregar, quitar y recalcular total | [✅](evidencias/06.%20Mi%20viaje/prueba_Chrome.png) | [✅](evidencias/06.%20Mi%20viaje/prueba_Edge.png) | [✅](evidencias/06.%20Mi%20viaje/prueba_Firefox.png) |
-| Modal de cambio de destino | [✅](evidencias/07.%20Otro%20destino/prueba_cambiardestino_Chrome.png) | [✅](evidencias/07.%20Otro%20destino/prueba_cambiardestino_Edge.png) | [✅](evidencias/07.%20Otro%20destino/prueba_cambiardestino_Firefox.png) |
-| Persistencia al recargar | [✅](evidencias/08.%20Persistencia/prueba_Chrome.png) | [✅](evidencias/08.%20Persistencia/prueba_Edge.png) | [✅](evidencias/08.%20Persistencia/prueba_Firefox.png) |
-| Panel de errores simulados | [✅](evidencias/09.%20Errores%20simulados/prueba_panelsimulacion_Chrome.png) | [✅](evidencias/09.%20Errores%20simulados/prueba_panelsimulacion_Edge.png) | [✅](evidencias/09.%20Errores%20simulados/prueba_panelsimulacion_Firefox.png) |
-| Vista móvil (modo responsive de DevTools) | [✅](evidencias/01.%20Carga%20Inicial/prueba_vistamovil.png) | — | — |
-| Vista móvil: detalle del destino | [✅](evidencias/03.%20GraphQL%20-%20Detalle/prueba_vistamovil.png) | — | — |
-| Vista móvil: Mi viaje | [✅](evidencias/06.%20Mi%20viaje/prueba_vistamovil.png) | — | — |
+| Carga inicial y destinos destacados | [✅](evidencias/Semana%206/01.%20Carga%20Inicial/prueba_vistaChrome.png) | [✅](evidencias/Semana%206/01.%20Carga%20Inicial/prueba_vistaEdge.png) | [✅](evidencias/Semana%206/01.%20Carga%20Inicial/prueba_vistaFirefox.png) |
+| Listado REST, búsqueda y filtro por país | [✅](evidencias/Semana%206/02.%20REST%20-%20Listado%20y%20filtros/prueba_Chrome.png) | [✅](evidencias/Semana%206/02.%20REST%20-%20Listado%20y%20filtros/prueba_Edge.png) | [✅](evidencias/Semana%206/02.%20REST%20-%20Listado%20y%20filtros/prueba_Firefox.png) |
+| Detalle GraphQL: vuelos y hoteles | [✅](evidencias/Semana%206/03.%20GraphQL%20-%20Detalle/prueba_Chrome.png) | [✅](evidencias/Semana%206/03.%20GraphQL%20-%20Detalle/prueba_Edge.png) | [✅](evidencias/Semana%206/03.%20GraphQL%20-%20Detalle/prueba_Firefox.png) |
+| Navegación entre destinos (parámetro `:id`) | [✅](evidencias/Semana%206/04.%20Rutas%20y%20parametros/prueba_Chrome.png) | [✅](evidencias/Semana%206/04.%20Rutas%20y%20parametros/prueba_Edge.png) | [✅](evidencias/Semana%206/04.%20Rutas%20y%20parametros/prueba_Firefox.png) |
+| Página 404 (ruta inexistente) | [✅](evidencias/Semana%206/05.%20Ruta%20inexistente/prueba_noencontrada_Chrome.png) | [✅](evidencias/Semana%206/05.%20Ruta%20inexistente/prueba_noencontrada_Edge.png) | [✅](evidencias/Semana%206/05.%20Ruta%20inexistente/prueba_noencontrada_Firefox.png) |
+| Destino inexistente | [✅](evidencias/Semana%206/05.%20Ruta%20inexistente/prueba_destino_Chrome.png) | [✅](evidencias/Semana%206/05.%20Ruta%20inexistente/prueba_destino_Edge.png) | [✅](evidencias/Semana%206/05.%20Ruta%20inexistente/prueba_destino_Firefox.png) |
+| Mi viaje: agregar, quitar y recalcular total | [✅](evidencias/Semana%206/06.%20Mi%20viaje/prueba_Chrome.png) | [✅](evidencias/Semana%206/06.%20Mi%20viaje/prueba_Edge.png) | [✅](evidencias/Semana%206/06.%20Mi%20viaje/prueba_Firefox.png) |
+| Modal de cambio de destino | [✅](evidencias/Semana%206/07.%20Otro%20destino/prueba_cambiardestino_Chrome.png) | [✅](evidencias/Semana%206/07.%20Otro%20destino/prueba_cambiardestino_Edge.png) | [✅](evidencias/Semana%206/07.%20Otro%20destino/prueba_cambiardestino_Firefox.png) |
+| Persistencia al recargar | [✅](evidencias/Semana%206/08.%20Persistencia/prueba_Chrome.png) | [✅](evidencias/Semana%206/08.%20Persistencia/prueba_Edge.png) | [✅](evidencias/Semana%206/08.%20Persistencia/prueba_Firefox.png) |
+| Panel de errores simulados | [✅](evidencias/Semana%206/09.%20Errores%20simulados/prueba_panelsimulacion_Chrome.png) | [✅](evidencias/Semana%206/09.%20Errores%20simulados/prueba_panelsimulacion_Edge.png) | [✅](evidencias/Semana%206/09.%20Errores%20simulados/prueba_panelsimulacion_Firefox.png) |
+| Vista móvil (modo responsive de DevTools) | [✅](evidencias/Semana%206/01.%20Carga%20Inicial/prueba_vistamovil.png) | — | — |
+| Vista móvil: detalle del destino | [✅](evidencias/Semana%206/03.%20GraphQL%20-%20Detalle/prueba_vistamovil.png) | — | — |
+| Vista móvil: Mi viaje | [✅](evidencias/Semana%206/06.%20Mi%20viaje/prueba_vistamovil.png) | — | — |
 
 Navegadores probados: Chrome · Edge · Firefox
 
-Todas las capturas están en la carpeta [evidencias](evidencias/), organizadas por número de prueba y navegador.
+Todas las capturas están en la carpeta [evidencias](evidencias/Semana%206/), organizadas por número de prueba y navegador.
